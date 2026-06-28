@@ -1,81 +1,37 @@
-# ADR - Distributed URL Shortener
+# Architecture Decision Record (ADR)
 
-## 1) Go for redirect service, Java for analytics
+## Status
+Accepted
 
-### Context
-Redirect path is latency-sensitive and high-throughput. Analytics path is async and integration-heavy.
+## 1) Polyglot services: Go for redirect, Java for analytics
+- Redirect traffic is latency-sensitive, so Go is used for fast request handling.
+- Analytics is event-processing heavy, so Spring Boot is used for mature Kafka and data tooling.
 
-### Options considered
-- One language for everything (Go only / Java only)
-- Polyglot: Go + Java
+## 2) Async click analytics via Kafka/Redpanda
+- Redirect should not block on analytics writes.
+- Redirect service publishes click events; analytics service consumes and aggregates.
+- Tradeoff: eventual consistency for stats.
 
-### Decision
-Use Go for redirect service and Java/Spring Boot for analytics service.
+## 3) PostgreSQL as source of truth
+- All shortened URL mappings and aggregates are persisted in PostgreSQL.
+- Reliable relational model with indexing support for short-code lookups.
 
-### Consequences
-- Pros: low-latency redirect path, mature Kafka/JDBC ecosystem for analytics.
-- Cons: two runtimes and higher operational complexity.
+## 4) Redis cache-aside for redirect performance
+- Redirect checks Redis first, then PostgreSQL on miss.
+- Cache is refreshed from DB and expires by TTL.
+- Tradeoff: temporary staleness is possible.
 
-## 2) Kafka for click events vs direct DB writes
+## 5) Base62 random short codes with uniqueness checks
+- Human-friendly short IDs.
+- Collision risk is handled with retry and unique constraints.
 
-### Context
-Redirect response must stay under a few ms even during spikes.
+## 6) Token-bucket rate limiting in Redis
+- Per-IP limiting protects `/shorten` from abuse.
+- Redis-based bucket keeps checks fast and distributed-friendly.
 
-### Options considered
-- Synchronous write to analytics DB
-- Async event streaming with Kafka
+## 7) Keep local + container workflows
+- Local development supported via `.env.local`.
+- Docker workflow still supported for fully bundled infra.
 
-### Decision
-Publish click events asynchronously to Kafka and consume in analytics service.
-
-### Consequences
-- Pros: decoupled services, absorb traffic bursts, retry-safe.
-- Cons: eventual consistency for stats, requires topic/consumer operations.
-
-## 3) Redis cache-aside vs write-through
-
-### Context
-Read-heavy workload with hot URL keys.
-
-### Options considered
-- Cache-aside
-- Write-through
-
-### Decision
-Use cache-aside for redirects.
-
-### Consequences
-- Pros: simple, efficient on hot keys, resilient when cache unavailable.
-- Cons: stale reads possible during invalidation races.
-
-## 4) Base62 random code vs MD5-derived code
-
-### Context
-Need short, human-friendly, collision-resilient aliases.
-
-### Options considered
-- MD5 hash substring
-- Base62 random code with collision retries
-
-### Decision
-Use Base62 random code (6 chars default) + unique index + retry.
-
-### Consequences
-- Pros: short readable codes, no deterministic leakage.
-- Cons: finite namespace requires collision handling.
-
-## 5) Eventual vs strong consistency for clicks
-
-### Context
-Clicks are telemetry; redirect correctness is primary.
-
-### Options considered
-- Strong consistency on every click
-- Eventual consistency via Kafka pipeline
-
-### Decision
-Use eventual consistency for click counts.
-
-### Consequences
-- Pros: redirect remains fast and available.
-- Cons: dashboard lag and at-least-once processing concerns.
+## Notes
+These decisions prioritize fast redirects, resilient ingestion, and straightforward local development.

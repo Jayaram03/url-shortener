@@ -10,6 +10,7 @@ import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.listener.ContainerProperties;
+import org.springframework.lang.NonNull;
 import org.springframework.kafka.support.serializer.JsonDeserializer;
 
 import java.util.HashMap;
@@ -26,15 +27,16 @@ public class KafkaConfig {
         props.put(JsonDeserializer.TRUSTED_PACKAGES, "*");
         props.put(JsonDeserializer.USE_TYPE_INFO_HEADERS, false);
 
-        return new DefaultKafkaConsumerFactory<>(props, new StringDeserializer(), new JsonDeserializer<>(ClickEvent.class, false));
+        return new DefaultKafkaConsumerFactory<>(props, new StringDeserializer(),
+                new JsonDeserializer<>(ClickEvent.class, false));
     }
 
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, ClickEvent> clickKafkaListenerContainerFactory(
-            ConsumerFactory<String, ClickEvent> clickEventConsumerFactory
-    ) {
+            @NonNull ConsumerFactory<String, ClickEvent> clickEventConsumerFactory) {
         ConcurrentKafkaListenerContainerFactory<String, ClickEvent> factory = new ConcurrentKafkaListenerContainerFactory<>();
-        factory.setConsumerFactory(clickEventConsumerFactory);
+        ConsumerFactory<? super String, ? super ClickEvent> consumerFactory = clickEventConsumerFactory;
+        factory.setConsumerFactory(consumerFactory);
         factory.getContainerProperties().setAckMode(ContainerProperties.AckMode.MANUAL_IMMEDIATE);
         return factory;
     }

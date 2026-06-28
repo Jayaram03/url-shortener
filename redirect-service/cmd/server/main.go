@@ -10,11 +10,11 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
 
-	"github.com/jayaram/url-shortener/redirect-service/internal/cache"
 	"github.com/jayaram/url-shortener/redirect-service/internal/config"
 	"github.com/jayaram/url-shortener/redirect-service/internal/db"
 	"github.com/jayaram/url-shortener/redirect-service/internal/handlers"
 	"github.com/jayaram/url-shortener/redirect-service/internal/kafka"
+	"github.com/jayaram/url-shortener/redirect-service/internal/models"
 	"github.com/jayaram/url-shortener/redirect-service/internal/ratelimit"
 	"github.com/jayaram/url-shortener/redirect-service/internal/repository"
 	"github.com/jayaram/url-shortener/redirect-service/internal/service"
@@ -29,13 +29,16 @@ func main() {
 		log.Fatalf("config error: %v", err)
 	}
 
-	dbPool, err := db.NewPostgresPool(ctx, cfg.PostgresDSN)
+	database, err := db.NewDB(cfg.PostgresDSN)
 	if err != nil {
 		log.Fatalf("postgres error: %v", err)
 	}
-	defer dbPool.Close()
 
-	rdb, err := cache.NewClient(ctx, cfg.RedisAddr, cfg.RedisPassword, cfg.RedisDB)
+	if err := database.AutoMigrate(&models.URL{}); err != nil {
+		log.Fatalf("migration error: %v", err)
+	}
+
+	rdb, err := db.NewRedisClient(ctx, cfg.RedisAddr, cfg.RedisPassword, cfg.RedisDB)
 	if err != nil {
 		log.Fatalf("redis error: %v", err)
 	}
@@ -47,7 +50,7 @@ func main() {
 	}
 	defer producer.Close()
 
-	repo := repository.NewURLRepository(dbPool)
+	repo := repository.NewURLRepository(database)
 	shortenerSvc := service.NewShortenerService(repo, cfg.ShortCodeLength, cfg.DefaultTTLDays)
 	limiter := ratelimit.NewLimiter(rdb, cfg.RatePrefix, cfg.RateLimitCapacity, cfg.RateLimitRefillPerMin)
 

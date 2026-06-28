@@ -15,11 +15,7 @@ public class ClickEventConsumer {
         this.analyticsService = analyticsService;
     }
 
-    @KafkaListener(
-            topics = "${app.kafka.topic-clicks}",
-            containerFactory = "clickKafkaListenerContainerFactory",
-            groupId = "analytics-group"
-    )
+    @KafkaListener(topics = "${app.kafka.topic-clicks}", containerFactory = "clickKafkaListenerContainerFactory", groupId = "analytics-group")
     public void consume(ClickEvent event, Acknowledgment acknowledgment) {
         analyticsService.processClickEvent(event);
         acknowledgment.acknowledge();

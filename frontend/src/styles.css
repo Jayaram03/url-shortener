@@ -1,46 +1,21 @@
-body {
-  margin: 0;
-  font-family: Inter, system-ui, sans-serif;
-  background: #0b1020;
-  color: #e5e7eb;
-}
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-.container {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 24px;
-}
+@layer components {
+  .card {
+    @apply bg-white rounded-lg shadow-md p-6 border border-gray-200;
+  }
 
-.card {
-  background: #111827;
-  border: 1px solid #1f2937;
-  border-radius: 12px;
-  padding: 16px;
-  margin-bottom: 16px;
-}
+  .btn-primary {
+    @apply px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-medium;
+  }
 
-.grid {
-  display: grid;
-  gap: 10px;
-}
+  .btn-secondary {
+    @apply px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition font-medium;
+  }
 
-input,
-button {
-  padding: 10px;
-  border-radius: 8px;
-  border: 1px solid #374151;
-}
-
-button {
-  background: #2563eb;
-  color: white;
-  cursor: pointer;
-}
-
-pre {
-  background: #030712;
-  border: 1px solid #1f2937;
-  border-radius: 8px;
-  padding: 12px;
-  overflow: auto;
+  .input-field {
+    @apply w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500;
+  }
 }
